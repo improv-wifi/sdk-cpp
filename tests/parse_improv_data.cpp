@@ -14,8 +14,9 @@ static void expect(const char *name, bool checksum, bool passed) {
   failures++;
 }
 
-static Bytes make_frame(improv::Command command, const Bytes &payload, bool checksum) {
-  Bytes frame{command, static_cast<uint8_t>(payload.size())};
+// length_error is added to the length byte; the checksum still matches the frame
+static Bytes make_frame(improv::Command command, const Bytes &payload, bool checksum, int length_error = 0) {
+  Bytes frame{command, static_cast<uint8_t>(payload.size() + length_error)};
   frame.insert(frame.end(), payload.begin(), payload.end());
   if (checksum) {
     uint8_t sum = 0;
@@ -71,6 +72,16 @@ static void test_frame_lengths() {
   }
 }
 
+static void test_wrong_length_byte() {
+  for (bool checksum : {true, false}) {
+    for (int error : {-1, 1}) {
+      auto frame = make_frame(improv::GET_DEVICE_INFO, {'a', 'b', 'c'}, checksum, error);
+      expect(error < 0 ? "length byte too small" : "length byte too large", checksum,
+             improv::parse_improv_data(frame, checksum).command == improv::UNKNOWN);
+    }
+  }
+}
+
 static void test_short_input() {
   for (bool checksum : {true, false}) {
     expect("0 bytes", checksum, improv::parse_improv_data(Bytes{}, checksum).command == improv::UNKNOWN);
@@ -84,6 +95,7 @@ static void test_short_input() {
 int main() {
   test_wifi_settings();
   test_frame_lengths();
+  test_wrong_length_byte();
   test_short_input();
   printf("%s\n", failures == 0 ? "All tests passed" : "Tests failed");
   return failures == 0 ? 0 : 1;
