@@ -9,4 +9,4 @@ if(ESP_PLATFORM)
    return()
 endif()
 
-project(improv VERSION 1.2.7)
+project(improv VERSION 1.2.8)
