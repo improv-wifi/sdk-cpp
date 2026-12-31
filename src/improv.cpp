@@ -32,18 +32,20 @@ ImprovCommand parse_improv_data(const uint8_t *data, size_t length, bool check_c
   }
 
   if (command == WIFI_SETTINGS) {
-    uint8_t ssid_length = data[2];
+    // The settings end before the checksum
+    const size_t end = length - check_checksum;
     uint8_t ssid_start = 3;
-    size_t ssid_end = ssid_start + ssid_length;
-    if (ssid_end > length) {
+    // At least the two length bytes, then the SSID and the password length must fit
+    if (end < 4 || ssid_start + data[2] >= end) {
       improv_command.command = UNKNOWN;
       return improv_command;
     }
 
+    size_t ssid_end = ssid_start + data[2];
     uint8_t pass_length = data[ssid_end];
     size_t pass_start = ssid_end + 1;
     size_t pass_end = pass_start + pass_length;
-    if (pass_end > length) {
+    if (pass_end > end) {
       improv_command.command = UNKNOWN;
       return improv_command;
     }
