@@ -1,0 +1,28 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    name: Host tests (${{ matrix.std }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        std: [c++11, c++20]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Build
+        run: >-
+          g++ -std=${{ matrix.std }} -g -fsanitize=address,undefined -fno-sanitize-recover=all
+          src/improv.cpp tests/parse_improv_data.cpp -o parse_improv_data
+      - name: Run
+        # A frame that never finishes parsing fails here
+        run: timeout 30 ./parse_improv_data
