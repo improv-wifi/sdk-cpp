@@ -9,13 +9,11 @@ ImprovCommand parse_improv_data(const std::vector<uint8_t> &data, bool check_che
 
 ImprovCommand parse_improv_data(const uint8_t *data, size_t length, bool check_checksum) {
   ImprovCommand improv_command;
-  Command command = (Command) data[0];
-  uint8_t data_length = data[1];
-
-  if (data_length != length - 2 - check_checksum) {
+  if (length < 2 || data[1] != length - 2 - check_checksum) {
     improv_command.command = UNKNOWN;
     return improv_command;
   }
+  Command command = (Command) data[0];
 
   if (check_checksum) {
     uint8_t checksum = data[length - 1];
